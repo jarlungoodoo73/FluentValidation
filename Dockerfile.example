@@ -1,5 +1,7 @@
 # Example Dockerfile for .NET applications using FluentValidation
 # This demonstrates proper multi-architecture build support
+# NOTE: This is a simplified example - FluentValidation is a library, not an application
+#       This Dockerfile is primarily for demonstrating multi-arch build patterns
 
 # Use automatic platform detection build arguments
 ARG TARGETARCH
@@ -12,16 +14,16 @@ WORKDIR /source
 # Copy solution and project files
 COPY *.sln .
 COPY src/FluentValidation/*.csproj ./src/FluentValidation/
-COPY src/FluentValidation.AspNetCore/*.csproj ./src/FluentValidation.AspNetCore/
 COPY src/FluentValidation.DependencyInjectionExtensions/*.csproj ./src/FluentValidation.DependencyInjectionExtensions/
 
-# Restore dependencies
-RUN dotnet restore FluentValidation.sln
+# Restore dependencies for library projects only
+RUN dotnet restore src/FluentValidation/FluentValidation.csproj && \
+    dotnet restore src/FluentValidation.DependencyInjectionExtensions/FluentValidation.DependencyInjectionExtensions.csproj
 
 # Copy source code
-COPY . .
+COPY src ./src
 
-# Build and publish
+# Build and publish the main library
 RUN dotnet publish src/FluentValidation/FluentValidation.csproj -c Release -o /app/publish
 
 # Runtime stage with multi-architecture support
