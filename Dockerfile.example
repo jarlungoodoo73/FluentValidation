@@ -1,0 +1,65 @@
+# Example Dockerfile for .NET applications using FluentValidation
+# This demonstrates proper multi-architecture build support
+
+# Use automatic platform detection build arguments
+ARG TARGETARCH
+ARG BUILDPLATFORM
+
+# Build stage
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /source
+
+# Copy solution and project files
+COPY *.sln .
+COPY src/FluentValidation/*.csproj ./src/FluentValidation/
+COPY src/FluentValidation.AspNetCore/*.csproj ./src/FluentValidation.AspNetCore/
+COPY src/FluentValidation.DependencyInjectionExtensions/*.csproj ./src/FluentValidation.DependencyInjectionExtensions/
+
+# Restore dependencies
+RUN dotnet restore FluentValidation.sln
+
+# Copy source code
+COPY . .
+
+# Build and publish
+RUN dotnet publish src/FluentValidation/FluentValidation.csproj -c Release -o /app/publish
+
+# Runtime stage with multi-architecture support
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
+WORKDIR /app
+
+# Example: Install architecture-specific packages if needed
+# This demonstrates the correct pattern for multi-architecture builds
+ARG TARGETARCH
+
+# Example of architecture-aware package installation
+RUN echo "Building for architecture: $TARGETARCH" && \
+    apt-get update && \
+    case "${TARGETARCH}" in \
+      amd64) \
+        echo "Installing AMD64-specific packages (if any)..." \
+        ;; \
+      arm64) \
+        echo "Installing ARM64-specific packages (if any)..." \
+        ;; \
+      *) \
+        echo "Architecture ${TARGETARCH} is supported with standard packages" \
+        ;; \
+    esac && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Copy published application
+COPY --from=build /app/publish .
+
+# This is an example - adjust based on your actual application
+# ENTRYPOINT ["dotnet", "YourApp.dll"]
+
+# Labels for better maintainability
+LABEL org.opencontainers.image.title="FluentValidation Example"
+LABEL org.opencontainers.image.description="Example multi-architecture Docker image for applications using FluentValidation"
+LABEL org.opencontainers.image.source="https://github.com/FluentValidation/FluentValidation"
+
+# Health check example (adjust for your application)
+# HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+#   CMD curl -f http://localhost/ || exit 1
