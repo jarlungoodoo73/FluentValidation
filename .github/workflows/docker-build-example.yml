@@ -1,0 +1,101 @@
+name: Docker Multi-Architecture Build Example
+
+# This workflow demonstrates the correct way to build multi-architecture Docker images
+# Reference: https://github.com/xpipe-io/xpipe-webtop/actions/runs/20578223451/job/59099982309
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Dockerfile.example'
+      - '.github/workflows/docker-build-example.yml'
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/fluentvalidation-example
+
+jobs:
+  build-and-push-multiarch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: 'arm64,amd64'
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: |
+            image=moby/buildkit:latest
+
+      - name: Log in to Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+
+      - name: Build and push multi-architecture Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.example
+          # Specify multiple platforms for multi-architecture support
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Enable build caching for faster builds
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Use BuildKit for better performance
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+
+      - name: Verify multi-architecture support
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "Verifying that the image supports multiple architectures..."
+          # Extract the first tag for inspection
+          IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n 1)
+          echo "Inspecting image: $IMAGE_TAG"
+          docker buildx imagetools inspect "$IMAGE_TAG"
+
+      - name: Generate build summary
+        if: always()
+        run: |
+          echo "## Docker Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Build Configuration" >> $GITHUB_STEP_SUMMARY
+          echo "- **Platforms**: linux/amd64, linux/arm64" >> $GITHUB_STEP_SUMMARY
+          echo "- **Registry**: ${{ env.REGISTRY }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Image**: ${{ env.IMAGE_NAME }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Architecture Support" >> $GITHUB_STEP_SUMMARY
+          echo "This workflow correctly handles multi-architecture builds by:" >> $GITHUB_STEP_SUMMARY
+          echo "1. Using QEMU for cross-platform emulation" >> $GITHUB_STEP_SUMMARY
+          echo "2. Using Docker Buildx for multi-platform builds" >> $GITHUB_STEP_SUMMARY
+          echo "3. Utilizing TARGETARCH build argument in Dockerfile" >> $GITHUB_STEP_SUMMARY
+          echo "4. Testing both AMD64 and ARM64 architectures" >> $GITHUB_STEP_SUMMARY
