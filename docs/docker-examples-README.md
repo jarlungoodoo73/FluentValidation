@@ -40,7 +40,7 @@ RUN case "${TARGETARCH}" in \
 
 ## Example Files
 
-### 1. [docker-multi-architecture-guide.md](../docs/docker-multi-architecture-guide.md)
+### 1. [docker-multi-architecture-guide.md](./docker-multi-architecture-guide.md)
 Comprehensive guide covering:
 - Problem analysis
 - Solution patterns
@@ -55,7 +55,7 @@ A working example Dockerfile demonstrating:
 - Conditional package installation
 - Best practices for .NET applications
 
-### 3. [.github/workflows/docker-build-example.yml](../github/workflows/docker-build-example.yml)
+### 3. [.github/workflows/docker-build-example.yml](../.github/workflows/docker-build-example.yml)
 GitHub Actions workflow showing:
 - QEMU setup for cross-platform emulation
 - Docker Buildx configuration
@@ -64,36 +64,56 @@ GitHub Actions workflow showing:
 
 ## Quick Start
 
-### Local Build
+### Local Build - Single Architecture
+
+```bash
+# Build for current platform
+docker buildx build \
+  --file Dockerfile.example \
+  --tag myapp:latest \
+  --load \
+  .
+```
+
+### Local Build - Multi-Architecture (requires registry push)
 
 ```bash
 # Create a multi-platform builder
 docker buildx create --name multiarch --use
 
-# Build for multiple architectures
+# Build for multiple architectures (must push to registry)
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
   --file Dockerfile.example \
-  --tag myapp:multiarch \
-  --load \
+  --tag your-registry/myapp:multiarch \
+  --push \
+  .
+
+# Alternative: Export to local tar file
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  --file Dockerfile.example \
+  --output type=oci,dest=output.tar \
   .
 ```
 
 ### Test Specific Architecture
 
 ```bash
-# Test ARM64 build
+# Build and test ARM64 build
 docker buildx build \
   --platform linux/arm64 \
   --file Dockerfile.example \
   --tag myapp:arm64 \
+  --load \
   .
 
-# Test AMD64 build
+# Build and test AMD64 build
 docker buildx build \
   --platform linux/amd64 \
   --file Dockerfile.example \
   --tag myapp:amd64 \
+  --load \
   .
 ```
 

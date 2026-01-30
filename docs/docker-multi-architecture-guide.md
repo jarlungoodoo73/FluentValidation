@@ -22,7 +22,7 @@ Use Docker's built-in `TARGETARCH` and `TARGETPLATFORM` build arguments to detec
 ```dockerfile
 RUN curl "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb" \
   -o "/tmp/session-manager-plugin.deb" && \
-  sudo dpkg -i "/tmp/session-manager-plugin.deb"
+  dpkg -i "/tmp/session-manager-plugin.deb"
 ```
 
 #### After (Correct - Architecture-Aware)
@@ -40,7 +40,7 @@ RUN echo "**** aws ssm ****" && \
   fi && \
   curl "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_${ARCH_SUFFIX}/session-manager-plugin.deb" \
     -o "/tmp/session-manager-plugin.deb" && \
-  sudo dpkg -i "/tmp/session-manager-plugin.deb" && \
+  dpkg -i "/tmp/session-manager-plugin.deb" && \
   rm -rf "/tmp/session-manager-plugin.deb"
 ```
 

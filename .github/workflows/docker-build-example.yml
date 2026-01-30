@@ -78,7 +78,10 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           echo "Verifying that the image supports multiple architectures..."
-          docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
+          # Extract the first tag for inspection
+          IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | head -n 1)
+          echo "Inspecting image: $IMAGE_TAG"
+          docker buildx imagetools inspect "$IMAGE_TAG"
 
       - name: Generate build summary
         if: always()
